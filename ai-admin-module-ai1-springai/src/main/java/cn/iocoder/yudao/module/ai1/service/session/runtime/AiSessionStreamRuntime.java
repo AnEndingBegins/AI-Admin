@@ -34,6 +34,7 @@ import cn.iocoder.yudao.module.ai1.service.requestlog.AiRequestLogService;
 import cn.iocoder.yudao.module.ai1.service.requestlog.advisor.AiRequestLogAdvisor;
 import cn.iocoder.yudao.module.ai1.service.requestlog.dto.AiRequestLogCreateReqDTO;
 import cn.iocoder.yudao.module.ai1.service.session.AiSessionMessageService;
+import cn.iocoder.yudao.module.ai1.service.feishu.FeishuMessageService;
 import cn.iocoder.yudao.module.ai1.service.session.AiSessionService;
 import cn.iocoder.yudao.module.ai1.tool.AiToolCallbackRecorder;
 import cn.iocoder.yudao.module.ai1.tool.AiToolContext;
@@ -247,6 +248,8 @@ public class AiSessionStreamRuntime implements SmartLifecycle {
     private AiRequestLogService requestLogService;
     @Resource
     private AiMemoryTool memoryTool;
+    @Resource
+    private FeishuMessageService feishuMessageService;
 
     /**
      * 工具提供方：Skills、MCP、知识库、联网等，按 Spring 注入顺序装配
@@ -840,12 +843,31 @@ public class AiSessionStreamRuntime implements SmartLifecycle {
                                Integer status, String errorNotice, RLock lock, long ownerThreadId) {
         checkTaskLock(lock, ownerThreadId);
         saveAssistantMessage(messageId, sessionId, buffer, result, status);
+        if (AiSessionMessageStatusEnum.SUCCESS.getStatus().equals(status)) {
+            sendAssistantReplyToFeishu(sessionId, buffer);
+        }
         if (errorNotice != null) {
             checkTaskLock(lock, ownerThreadId);
             appendError(messageId, errorNotice);
         }
         checkTaskLock(lock, ownerThreadId);
         appendDone(messageId, status);
+    }
+
+    /**
+     * 将成功的助手正文推送到已配置的飞书接收人。思考过程与工具调用记录不发送。
+     * 飞书不可用时只记录告警，不影响已完成的模型回复。
+     */
+    private void sendAssistantReplyToFeishu(Long sessionId, AiSessionMessagePartBuffer buffer) {
+        String text = AiSessionUtils.getText(buffer.getParts());
+        if (StrUtil.isBlank(text)) {
+            return;
+        }
+        try {
+            feishuMessageService.sendTextToDefaultUser("AI 会话回复：\n" + text);
+        } catch (Exception e) {
+            log.warn("[sendAssistantReplyToFeishu][会话({}) 回复已生成，但飞书推送失败]", sessionId, e);
+        }
     }
 
     /**

@@ -53,6 +53,12 @@ App 端采用芋道会员 token/鉴权和标准响应格式：
 
 > AI 供应商 API Key 使用芋道 `EncryptTypeHandler` 加密落库，管理响应仅展示脱敏值；App 配置接口只返回当前默认对话模型的公开参数，对话接口以 App token 识别用户、验证公开可用的 Agent，并由后端代理调用模型。
 
+## 飞书应用机器人消息
+
+项目支持通过飞书自建应用机器人发送文本私聊消息。在 AI 平台菜单打开“飞书消息配置”，填写 App ID、App Secret 和接收人的 `open_id` 后保存。App Secret 使用 `EncryptTypeHandler` 加密入库，页面不会回显密钥；留空保存表示保留已有密钥。首次使用需先执行 `sql/mysql/upgrade/2026-12-24-ai1-feishu-config.sql`。
+
+飞书应用需申请并发布应用身份发送消息权限，且目标用户应在应用可用范围内。点击页面“发送测试消息”，后端通过 `POST /admin-api/ai1/feishu/send-test` 调用飞书。接口要求 `ai1:feishu:update` 权限。
+
 ## 启动与构建
 
 1. 配置 `ai-admin-server/src/main/resources/application.yaml` 的数据库、Redis、租户和文件存储。

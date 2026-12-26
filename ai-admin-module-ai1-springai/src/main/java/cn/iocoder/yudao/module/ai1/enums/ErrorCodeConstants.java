@@ -243,6 +243,9 @@ public interface ErrorCodeConstants {
     ErrorCode AGENT_DRAFT_GENERATE_FAIL = new ErrorCode(1_040_019_009, "生成 Agent 草稿失败：{}");
     ErrorCode AGENT_USED_BY_SESSION = new ErrorCode(1_040_019_010, "Agent 已存在会话，请先停用");
 
+    // ========== 飞书消息 1-040-025-000 ==========
+    ErrorCode FEISHU_MESSAGE_SEND_FAIL = new ErrorCode(1_040_025_000, "飞书消息发送失败（错误码 {}）：{}");
+
     // ========== AI 会话 1-040-020-000 ==========
     ErrorCode SESSION_NOT_EXISTS = new ErrorCode(1_040_020_000, "会话不存在");
     ErrorCode SESSION_MESSAGE_NOT_EXISTS = new ErrorCode(1_040_020_100, "会话消息不存在");

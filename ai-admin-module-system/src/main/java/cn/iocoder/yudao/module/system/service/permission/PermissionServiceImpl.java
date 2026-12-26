@@ -25,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +59,8 @@ public class PermissionServiceImpl implements PermissionService {
     private DeptService deptService;
     @Resource
     private AdminUserService userService;
+    @Resource
+    private ApplicationEventPublisher eventPublisher;
 
     @Override
     public boolean hasAnyPermissions(Long userId, String... permissions) {
@@ -153,6 +156,8 @@ public class PermissionServiceImpl implements PermissionService {
         if (CollUtil.isNotEmpty(deleteMenuIds)) {
             roleMenuMapper.deleteListByRoleIdAndMenuIds(roleId, deleteMenuIds);
         }
+        // Business modules consume this event and mirror matching permission menus.
+        eventPublisher.publishEvent(new RoleMenuAssignedEvent(roleId));
     }
 
     @Override
@@ -164,16 +169,20 @@ public class PermissionServiceImpl implements PermissionService {
                     allEntries = true) // allEntries 清空所有缓存，此处无法方便获得 roleId 对应的 user 缓存们
     })
     public void processRoleDeleted(Long roleId) {
+        Set<Long> userIds = convertSet(userRoleMapper.selectListByRoleIds(Collections.singleton(roleId)), UserRoleDO::getUserId);
         // 标记删除 UserRole
         userRoleMapper.deleteListByRoleId(roleId);
         // 标记删除 RoleMenu
         roleMenuMapper.deleteListByRoleId(roleId);
+        userIds.forEach(userId -> eventPublisher.publishEvent(new UserRoleAssignedEvent(userId)));
     }
 
     @Override
     @CacheEvict(value = RedisKeyConstants.MENU_ROLE_ID_LIST, key = "#menuId")
     public void processMenuDeleted(Long menuId) {
+        Set<Long> roleIds = convertSet(roleMenuMapper.selectListByMenuId(menuId), RoleMenuDO::getRoleId);
         roleMenuMapper.deleteListByMenuId(menuId);
+        roleIds.forEach(roleId -> eventPublisher.publishEvent(new RoleMenuAssignedEvent(roleId)));
     }
 
     @Override
@@ -217,6 +226,8 @@ public class PermissionServiceImpl implements PermissionService {
         if (CollUtil.isNotEmpty(deleteRoleIds)) {
             userRoleMapper.deleteListByUserIdAndRoleIds(userId, deleteRoleIds);
         }
+        // Business access follows the user's current platform roles and their menus.
+        eventPublisher.publishEvent(new UserRoleAssignedEvent(userId));
     }
 
     @Override

@@ -9,6 +9,8 @@ catalog:
 
 allowBuilds:
   '@parcel/watcher': true
+  core-js: set this to true or false
   core-js-pure: false
   es5-ext: false
   esbuild: true
+  vue-demi: set this to true or false

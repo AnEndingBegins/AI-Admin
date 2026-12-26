@@ -213,14 +213,7 @@
           />
         </div>
       </el-form-item>
-      <el-form-item label="沙箱" prop="sandboxConfigId">
-        <SandboxConfigSelect
-          v-model="formData.sandboxConfigId"
-          clearable
-          aria-label="沙箱配置"
-          placeholder="无（不使用沙箱）"
-        />
-      </el-form-item>
+
       <el-row>
         <el-col :span="12">
           <el-form-item label="联网搜索" prop="webSearchEnabled">
@@ -248,7 +241,7 @@ import SkillSelect from '@/views/ai1/skill/components/SkillSelect.vue'
 import McpSelect from '@/views/ai1/mcp/components/McpSelect.vue'
 import KnowledgeSelect from '@/views/ai1/knowledge/components/KnowledgeSelect.vue'
 import AgentSelect from '@/views/ai1/agent/components/AgentSelect.vue'
-import SandboxConfigSelect from '@/views/ai1/sandbox/components/SandboxConfigSelect.vue'
+
 import { AiModelTypeEnum } from '@/views/ai1/utils/constants'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 
@@ -285,8 +278,7 @@ const createFormData = (): Partial<Agent> => ({
   webSearchEnabled: false,
   memoryEnabled: false,
   subAgentEnabled: false,
-  subAgentIds: [],
-  sandboxConfigId: undefined // 默认「无」
+  subAgentIds: []
 })
 const formData = ref<Partial<Agent>>(createFormData())
 const formRules = reactive({
@@ -343,7 +335,6 @@ const submitForm = async () => {
   formLoading.value = true
   try {
     const data = { ...formData.value } as Agent
-    data.sandboxConfigId = data.sandboxConfigId || undefined // 清空时按「无」提交
     if (formType.value === 'create') {
       await AgentApi.createAgentMy(data)
       message.success(t('common.createSuccess'))

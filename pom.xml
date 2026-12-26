@@ -14,6 +14,7 @@
         <module>ai-admin-server</module>
         <!-- 各种 module 拓展 -->
         <module>ai-admin-module-system</module>
+        <module>ai-admin-module-primate</module>
         <module>ai-admin-module-member</module>
         <module>ai-admin-module-infra</module>
 

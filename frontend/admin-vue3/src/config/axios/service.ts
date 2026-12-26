@@ -239,9 +239,9 @@ service.interceptors.response.use(
       }
     } else if (code === 500) {
       if (isSilent(config)) {
-        return Promise.reject(new SilentRequestError(t('sys.api.errMsg500')))
+        return Promise.reject(new SilentRequestError(msg))
       }
-      ElMessage.error(t('sys.api.errMsg500'))
+      ElMessage.error(msg)
       return Promise.reject(new Error(msg))
     } else if (code === 901) {
       ElMessage.error({
@@ -284,7 +284,13 @@ service.interceptors.response.use(
     console.log('err' + error) // for debug
     let { message } = error
     const { t } = useI18n()
-    if (message === 'Network Error') {
+    const responseBody = error.response?.data as Recordable | string | undefined
+    const responseMessage = typeof responseBody === 'string'
+      ? responseBody
+      : responseBody?.msg || responseBody?.message || (typeof responseBody?.data === 'string' ? responseBody.data : undefined)
+    if (responseMessage) {
+      message = responseMessage
+    } else if (message === 'Network Error') {
       message = t('sys.api.errorMessage')
     } else if (message.includes('timeout')) {
       message = t('sys.api.apiTimeoutMessage')
