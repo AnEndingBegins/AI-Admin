@@ -30,6 +30,7 @@ public class FeishuMessageService {
 
     @Resource
     private FeishuProperties properties;
+    @Resource private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
     @Resource
     private AiFeishuConfigMapper feishuConfigMapper;
 
@@ -41,6 +42,17 @@ public class FeishuMessageService {
 
     public void sendTextToDefaultUser(String text) {
         AiFeishuConfigDO config = getCurrentConfig();
+        sendText(config.getReceiverOpenId(), text);
+    }
+
+    /** Optional legacy notification. Feishu chat sessions already reply in their source conversation. */
+    public void sendSessionReplyToDefaultUser(Long sessionId, String text) {
+        AiFeishuConfigDO config = getCurrentConfig();
+        if (!Boolean.TRUE.equals(config.getAutoPushEnabled())) return;
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM ai1_feishu_chat_session WHERE tenant_id=? AND session_id=?",
+                Long.class, cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder.getRequiredTenantId(), sessionId);
+        if (count != null && count > 0) return;
         sendText(config.getReceiverOpenId(), text);
     }
 
@@ -61,7 +73,7 @@ public class FeishuMessageService {
         return StrUtil.isNotBlank(config.getAppSecret());
     }
 
-    public void saveConfig(String appId, String appSecret, String receiverOpenId) {
+    public void saveConfig(String appId, String appSecret, String receiverOpenId, Boolean autoPushEnabled) {
         AiFeishuConfigDO config = feishuConfigMapper.selectCurrent();
         if (config == null) {
             config = new AiFeishuConfigDO();
@@ -72,6 +84,7 @@ public class FeishuMessageService {
         }
         config.setAppId(appId);
         config.setReceiverOpenId(receiverOpenId);
+        if (autoPushEnabled != null) config.setAutoPushEnabled(autoPushEnabled);
         if (StrUtil.isNotBlank(appSecret)) {
             config.setAppSecret(appSecret);
         } else if (StrUtil.isBlank(config.getAppSecret())) {

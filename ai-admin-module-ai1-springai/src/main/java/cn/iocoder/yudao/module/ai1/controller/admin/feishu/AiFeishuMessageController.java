@@ -36,6 +36,7 @@ public class AiFeishuMessageController {
         AiFeishuConfigRespVO resp = new AiFeishuConfigRespVO();
         resp.setAppId(config.getAppId());
         resp.setReceiverOpenId(config.getReceiverOpenId());
+        resp.setAutoPushEnabled(Boolean.TRUE.equals(config.getAutoPushEnabled()));
         resp.setAppSecretConfigured(messageService.hasConfiguredSecret());
         return success(resp);
     }
@@ -45,7 +46,7 @@ public class AiFeishuMessageController {
     @PreAuthorize("@ss.hasPermission('ai1:feishu:update')")
     @cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog(sanitizeKeys={"appSecret"})
     public CommonResult<Boolean> saveConfig(@Valid @RequestBody AiFeishuConfigSaveReqVO req) {
-        messageService.saveConfig(req.getAppId(), req.getAppSecret(), req.getReceiverOpenId());
+        messageService.saveConfig(req.getAppId(), req.getAppSecret(), req.getReceiverOpenId(), req.getAutoPushEnabled());
         return success(true);
     }
 

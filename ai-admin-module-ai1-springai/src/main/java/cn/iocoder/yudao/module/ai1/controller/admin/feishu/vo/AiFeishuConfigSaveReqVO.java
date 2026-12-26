@@ -12,4 +12,5 @@ public class AiFeishuConfigSaveReqVO {
     /** 留空表示保留数据库中的现有密钥。 */
     private String appSecret;
     private String receiverOpenId;
+    private Boolean autoPushEnabled;
 }

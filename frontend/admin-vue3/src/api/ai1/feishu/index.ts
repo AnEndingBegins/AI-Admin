@@ -3,6 +3,7 @@ import request from '@/config/axios'
 export interface FeishuConfigVO {
   appId: string
   receiverOpenId: string
+  autoPushEnabled: boolean
   appSecretConfigured: boolean
 }
 
@@ -10,6 +11,7 @@ export interface FeishuConfigSaveVO {
   appId: string
   appSecret?: string
   receiverOpenId: string
+  autoPushEnabled: boolean
 }
 
 export interface FeishuBinding {

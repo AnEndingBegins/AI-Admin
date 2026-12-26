@@ -876,7 +876,7 @@ public class AiSessionStreamRuntime implements SmartLifecycle {
             return;
         }
         try {
-            feishuMessageService.sendTextToDefaultUser("AI 会话回复：\n" + text);
+            feishuMessageService.sendSessionReplyToDefaultUser(sessionId, "AI 会话回复：\n" + text);
         } catch (Exception e) {
             log.warn("[sendAssistantReplyToFeishu][会话({}) 回复已生成，但飞书推送失败]", sessionId, e);
         }

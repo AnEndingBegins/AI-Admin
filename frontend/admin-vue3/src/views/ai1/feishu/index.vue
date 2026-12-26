@@ -36,6 +36,12 @@
       <el-form-item label="接收人 open_id" prop="receiverOpenId">
         <el-input v-model="form.receiverOpenId" placeholder="仅用于原推送和测试；双向对话可留空" />
       </el-form-item>
+      <el-form-item label="自动推送回复">
+        <el-switch v-model="form.autoPushEnabled" />
+        <div class="form-help"
+          >默认关闭。开启后将其他会话的回复额外推送给上方接收人；飞书对话只在原聊天回复。手动测试发送不受影响。</div
+        >
+      </el-form-item>
       <el-form-item>
         <el-button type="primary" :loading="saving" @click="handleSave">保存应用配置</el-button>
         <el-button :loading="sending" :disabled="!saved" @click="handleSendTest">
@@ -60,7 +66,7 @@ const saving = ref(false)
 const sending = ref(false)
 const saved = ref(false)
 const secretConfigured = ref(false)
-const form = reactive({ appId: '', appSecret: '', receiverOpenId: '' })
+const form = reactive({ appId: '', appSecret: '', receiverOpenId: '', autoPushEnabled: false })
 
 const rules = reactive({
   appId: [{ required: true, message: '请输入 App ID', trigger: 'blur' }],
@@ -81,6 +87,7 @@ const getConfig = async () => {
     const data = await FeishuApi.getConfig()
     form.appId = data.appId || ''
     form.receiverOpenId = data.receiverOpenId || ''
+    form.autoPushEnabled = !!data.autoPushEnabled
     form.appSecret = ''
     secretConfigured.value = !!data.appSecretConfigured
     saved.value = !!(form.appId && form.receiverOpenId && secretConfigured.value)
@@ -96,7 +103,8 @@ const handleSave = async () => {
     await FeishuApi.saveConfig({
       appId: form.appId.trim(),
       appSecret: form.appSecret.trim(),
-      receiverOpenId: form.receiverOpenId.trim()
+      receiverOpenId: form.receiverOpenId.trim(),
+      autoPushEnabled: form.autoPushEnabled
     })
     if (form.appSecret.trim()) secretConfigured.value = true
     form.appSecret = ''

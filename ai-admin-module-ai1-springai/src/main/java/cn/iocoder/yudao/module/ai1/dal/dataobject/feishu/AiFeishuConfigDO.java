@@ -23,5 +23,6 @@ public class AiFeishuConfigDO extends TenantBaseDO {
     private String appSecret;
     private String receiverOpenId;
     private Boolean chatEnabled;
+    private Boolean autoPushEnabled;
     private Long agentId;
 }

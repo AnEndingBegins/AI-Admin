@@ -7,5 +7,6 @@ public class AiFeishuConfigRespVO {
 
     private String appId;
     private String receiverOpenId;
+    private Boolean autoPushEnabled;
     private Boolean appSecretConfigured;
 }
