@@ -43,6 +43,7 @@ public class AiFeishuMessageController {
     @org.springframework.web.bind.annotation.PutMapping("/config")
     @Operation(summary = "保存飞书消息配置")
     @PreAuthorize("@ss.hasPermission('ai1:feishu:update')")
+    @cn.iocoder.yudao.framework.apilog.core.annotation.ApiAccessLog(sanitizeKeys={"appSecret"})
     public CommonResult<Boolean> saveConfig(@Valid @RequestBody AiFeishuConfigSaveReqVO req) {
         messageService.saveConfig(req.getAppId(), req.getAppSecret(), req.getReceiverOpenId());
         return success(true);

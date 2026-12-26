@@ -12,7 +12,30 @@ export interface FeishuConfigSaveVO {
   receiverOpenId: string
 }
 
+export interface FeishuBinding {
+  openId: string
+  userId: number
+  nickname?: string
+}
+export interface FeishuStatus {
+  state: string
+  message: string
+  lastUserId: string
+}
+export interface FeishuChatConfig {
+  agentId?: number
+  enabled: boolean
+}
+
 export const FeishuApi = {
+  getChatConfig: (): Promise<FeishuChatConfig> => request.get({ url: '/ai1/feishu/chat-config' }),
+  saveChatConfig: (data: FeishuChatConfig) => request.put({ url: '/ai1/feishu/chat-config', data }),
+  status: (): Promise<FeishuStatus> => request.get({ url: '/ai1/feishu/status' }),
+  connect: () => request.post({ url: '/ai1/feishu/connect' }),
+  disconnect: () => request.post({ url: '/ai1/feishu/disconnect' }),
+  bindings: (): Promise<FeishuBinding[]> => request.get({ url: '/ai1/feishu/bindings' }),
+  bind: (data: FeishuBinding) => request.put({ url: '/ai1/feishu/binding', data }),
+  unbind: (openId: string) => request.delete({ url: '/ai1/feishu/binding', params: { openId } }),
   getConfig: async (): Promise<FeishuConfigVO> => {
     return await request.get({ url: '/ai1/feishu/config' })
   },

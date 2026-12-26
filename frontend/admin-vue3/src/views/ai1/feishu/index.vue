@@ -1,5 +1,5 @@
 <template>
-  <ContentWrap>
+  <ContentWrap title="飞书应用与推送">
     <el-alert
       title="通过飞书应用机器人向指定用户发送消息。App Secret 会加密保存，读取配置时不会返回密钥。"
       type="info"
@@ -28,23 +28,27 @@
           :placeholder="secretConfigured ? '已保存，留空表示不修改' : '请输入飞书应用 App Secret'"
         />
         <div class="form-help">
-          {{ secretConfigured ? '密钥已保存。重新输入新密钥即可替换。' : '密钥会加密保存，不会回显。' }}
+          {{
+            secretConfigured ? '密钥已保存。重新输入新密钥即可替换。' : '密钥会加密保存，不会回显。'
+          }}
         </div>
       </el-form-item>
       <el-form-item label="接收人 open_id" prop="receiverOpenId">
-        <el-input v-model="form.receiverOpenId" placeholder="例如 ou_xxxxxxxxxxxx" />
+        <el-input v-model="form.receiverOpenId" placeholder="仅用于原推送和测试；双向对话可留空" />
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" :loading="saving" @click="handleSave">保存配置</el-button>
+        <el-button type="primary" :loading="saving" @click="handleSave">保存应用配置</el-button>
         <el-button :loading="sending" :disabled="!saved" @click="handleSendTest">
           发送测试消息
         </el-button>
       </el-form-item>
     </el-form>
   </ContentWrap>
+  <FeishuChatConfig />
 </template>
 
 <script setup lang="ts">
+import FeishuChatConfig from './FeishuChatConfig.vue'
 import { FeishuApi } from '@/api/ai1/feishu'
 
 defineOptions({ name: 'AiFeishuConfig' })
@@ -68,8 +72,7 @@ const rules = reactive({
       },
       trigger: 'blur'
     }
-  ],
-  receiverOpenId: [{ required: true, message: '请输入接收人 open_id', trigger: 'blur' }]
+  ]
 })
 
 const getConfig = async () => {
@@ -97,7 +100,7 @@ const handleSave = async () => {
     })
     if (form.appSecret.trim()) secretConfigured.value = true
     form.appSecret = ''
-    saved.value = true
+    saved.value = !!form.receiverOpenId.trim()
     message.success('飞书配置已保存')
   } finally {
     saving.value = false

@@ -22,4 +22,6 @@ public class AiFeishuConfigDO extends TenantBaseDO {
     @TableField(typeHandler = EncryptTypeHandler.class)
     private String appSecret;
     private String receiverOpenId;
+    private Boolean chatEnabled;
+    private Long agentId;
 }

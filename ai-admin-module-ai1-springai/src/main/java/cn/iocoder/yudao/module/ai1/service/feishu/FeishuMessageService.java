@@ -33,6 +33,8 @@ public class FeishuMessageService {
     @Resource
     private AiFeishuConfigMapper feishuConfigMapper;
 
+    @Resource @org.springframework.context.annotation.Lazy private FeishuChatRuntime chatRuntime;
+
     private volatile String tenantAccessToken;
     private volatile String tokenAppId;
     private volatile Instant tokenExpiresAt = Instant.EPOCH;
@@ -64,6 +66,10 @@ public class FeishuMessageService {
         if (config == null) {
             config = new AiFeishuConfigDO();
         }
+        String previousAppId = config.getId() == null ? properties.getAppId() : config.getAppId();
+        if (!java.util.Objects.equals(previousAppId, appId) && StrUtil.isBlank(appSecret)) {
+            throw new IllegalArgumentException("修改 App ID 时请重新填写 App Secret");
+        }
         config.setAppId(appId);
         config.setReceiverOpenId(receiverOpenId);
         if (StrUtil.isNotBlank(appSecret)) {
@@ -76,9 +82,12 @@ public class FeishuMessageService {
         } else {
             feishuConfigMapper.updateById(config);
         }
-        tenantAccessToken = null;
-        tokenAppId = null;
-        tokenExpiresAt = Instant.EPOCH;
+        synchronized (this) {
+            tenantAccessToken = null;
+            tokenAppId = null;
+            tokenExpiresAt = Instant.EPOCH;
+        }
+        chatRuntime.refresh();
     }
 
     public void sendText(String openId, String text) {
@@ -108,6 +117,39 @@ public class FeishuMessageService {
                 .body();
         assertSuccess(response, "发送飞书消息");
         log.info("Feishu message sent to configured recipient");
+    }
+
+    /** Uses the original message as the reply target, including group chats. */
+    public void reply(AiFeishuConfigDO config, String messageId, String text) {
+        // Split large answers to stay within Feishu card limits without discarding content.
+        for (int offset = 0; offset < text.length();) {
+            int end = Math.min(offset + 6000, text.length());
+            if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))) end--;
+            Map<String,Object> body = new LinkedHashMap<>();
+            body.put("msg_type", "interactive");
+            body.put("content", JSONUtil.toJsonStr(buildCard(text.substring(offset,end))));
+            body.put("uuid", cn.hutool.crypto.digest.DigestUtil.md5Hex(messageId+"|"+offset+"|"+text));
+            String response = HttpRequest.post(MESSAGE_URL+"/"+messageId+"/reply")
+                    .header("Authorization","Bearer "+getTenantAccessToken(config.getAppId(),config.getAppSecret()))
+                    .header("Content-Type","application/json; charset=utf-8")
+                    .body(JSONUtil.toJsonStr(body)).timeout(10000).execute().body();
+            assertSuccess(response,"回复飞书消息");
+            offset=end;
+        }
+    }
+
+    public String botOpenId(AiFeishuConfigDO config) {
+        String response=HttpRequest.get("https://open.feishu.cn/open-apis/bot/v3/info")
+                .header("Authorization","Bearer "+getTenantAccessToken(config.getAppId(),config.getAppSecret()))
+                .timeout(10000).execute().body();
+        assertSuccess(response,"获取机器人身份");
+        String id=JSONUtil.parseObj(response).getJSONObject("bot").getStr("open_id");
+        if (StrUtil.isBlank(id)) throw new IllegalStateException("飞书机器人身份不可用");
+        return id;
+    }
+
+    String accessToken(AiFeishuConfigDO config) {
+        return getTenantAccessToken(config.getAppId(),config.getAppSecret());
     }
 
     /** Builds a Feishu card and promotes the first Markdown table to a native table component. */
@@ -257,12 +299,8 @@ public class FeishuMessageService {
     }
 
     private String getTenantAccessToken(String appId, String appSecret) {
-        if (appId.equals(tokenAppId) && StrUtil.isNotBlank(tenantAccessToken)
-                && Instant.now().isBefore(tokenExpiresAt)) {
-            return tenantAccessToken;
-        }
         synchronized (this) {
-            if (appId.equals(tokenAppId) && StrUtil.isNotBlank(tenantAccessToken)
+            if (cn.hutool.crypto.digest.DigestUtil.sha256Hex(appId+"|"+appSecret).equals(tokenAppId) && StrUtil.isNotBlank(tenantAccessToken)
                     && Instant.now().isBefore(tokenExpiresAt)) {
                 return tenantAccessToken;
             }
@@ -282,7 +320,7 @@ public class FeishuMessageService {
             if (StrUtil.isBlank(tenantAccessToken) || expiresIn <= 0) {
                 throw new IllegalStateException("飞书 token 响应缺少有效 token 或过期时间");
             }
-            tokenAppId = appId;
+            tokenAppId = cn.hutool.crypto.digest.DigestUtil.sha256Hex(appId+"|"+appSecret);
             tokenExpiresAt = Instant.now().plusSeconds(Math.max(1, expiresIn - 60));
             return tenantAccessToken;
         }
