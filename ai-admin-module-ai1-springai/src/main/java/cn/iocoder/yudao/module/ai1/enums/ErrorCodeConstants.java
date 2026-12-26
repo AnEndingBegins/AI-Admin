@@ -245,6 +245,10 @@ public interface ErrorCodeConstants {
 
     // ========== 飞书消息 1-040-025-000 ==========
     ErrorCode FEISHU_MESSAGE_SEND_FAIL = new ErrorCode(1_040_025_000, "飞书消息发送失败（错误码 {}）：{}");
+    ErrorCode WECOM_NOT_CONFIGURED = new ErrorCode(1_040_025_001, "请先保存企业微信机器人 Webhook 地址");
+    ErrorCode WECOM_WEBHOOK_INVALID = new ErrorCode(1_040_025_002, "请输入企业微信官方群机器人 Webhook 地址：https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...");
+    ErrorCode WECOM_REQUEST_FAILED = new ErrorCode(1_040_025_003, "企业微信请求失败，请检查网络连接后重试");
+    ErrorCode WECOM_SEND_FAILED = new ErrorCode(1_040_025_004, "企业微信发送失败（错误码 {}），请检查机器人地址及发送频率");
 
     // ========== AI 会话 1-040-020-000 ==========
     ErrorCode SESSION_NOT_EXISTS = new ErrorCode(1_040_020_000, "会话不存在");
