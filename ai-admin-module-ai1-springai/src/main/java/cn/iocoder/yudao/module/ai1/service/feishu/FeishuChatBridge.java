@@ -51,7 +51,7 @@ public class FeishuChatBridge {
         if(!Boolean.TRUE.equals(stringRedisTemplate.opsForValue().setIfAbsent(dedup,"1",Duration.ofDays(1))))return;
         try{
             workers.execute(()->TenantUtils.execute(config.getTenantId(),()->{
-                try{reply(connection,req,stream,"正在处理，请稍候…",false);process(connection,req,stream,sender,body);}
+                try{process(connection,req,stream,sender,body);}
                 catch(Exception e){log.warn("[FeishuChatBridge][消息处理或回复未完成，配置({})]",config.getId());}
             }));
         }catch(RejectedExecutionException e){
