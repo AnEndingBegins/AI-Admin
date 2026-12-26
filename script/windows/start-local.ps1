@@ -39,6 +39,6 @@ Start-LocalProcess 'redis' $redis.FullName @('--bind', '127.0.0.1', '--port', '6
 $env:PRIMATE_TENANT_ID = [string]$TenantId
 $jar = Join-Path $repo 'ai-admin-server\target\yudao-server.jar'
 if (-not (Test-Path -LiteralPath $jar)) { throw "Build the backend first: $jar" }
-Start-LocalProcess 'backend' (Join-Path $JavaHome 'bin\java.exe') @('-Xms256m', '-Xmx1024m', '-Dfile.encoding=UTF-8', '-jar', $jar, '--spring.profiles.active=local', "--yudao.ai1.mcp-process.port=$McpPort") $repo 48080
+Start-LocalProcess 'backend' (Join-Path $JavaHome 'bin\java.exe') @('-Xms256m', '-Xmx1024m', '-Dfile.encoding=UTF-8', '-jar', $jar, '--spring.profiles.active=local', "--yudao.ai1.mcp-process.port=$McpPort", "--yudao.ai1.mcp-process.tenant-id=$TenantId") $repo 48080
 if (-not (Test-LocalPort $McpPort)) { throw "MCP is not listening on $McpPort. Check tools/primate-analytics-mcp/server-error.log" }
 Write-Output "Backend: http://127.0.0.1:48080; MCP: http://127.0.0.1:$McpPort/mcp"

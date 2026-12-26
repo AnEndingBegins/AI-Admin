@@ -307,7 +307,8 @@ yudao:
       enabled: true # 自动启动；设置为 false 可关闭
       project-directory: ${AI_MCP_PROJECT_DIRECTORY:} # 可选：项目根目录，默认从工作目录或应用制品位置向上查找
       python-executable: ${AI_MCP_PYTHON:} # 可选：Python 可执行文件，默认优先使用 MCP 目录下的 .venv
-      port: 8787
+      port: ${MCP_PORT:18787}
+      tenant-id: ${PRIMATE_TENANT_ID:173}
       startup-timeout-seconds: 20
     knowledge: # 知识库：Docling 独立解析服务、文档图片、Elasticsearch 全文检索（均为部署级配置，默认关闭；启动方式见 script/ai-knowledge/README.md）
       docling:

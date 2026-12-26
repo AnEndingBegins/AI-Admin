@@ -92,7 +92,7 @@ mcp = FastMCP(
         "物料库存流水统计的是药品耗材，不是猴只。"
     ),
     host="127.0.0.1",
-    port=int(os.getenv("MCP_PORT", "8787")),
+    port=int(os.getenv("MCP_PORT", "18787")),
     streamable_http_path="/mcp",
     stateless_http=True,
     json_response=True,

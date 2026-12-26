@@ -25,8 +25,10 @@ public class AiMcpProcessLifecycle implements SmartLifecycle {
     private String configuredProjectDirectory;
     @Value("${yudao.ai1.mcp-process.python-executable:}")
     private String configuredPythonExecutable;
-    @Value("${yudao.ai1.mcp-process.port:8787}")
+    @Value("${yudao.ai1.mcp-process.port:18787}")
     private int port;
+    @Value("${yudao.ai1.mcp-process.tenant-id:173}")
+    private long tenantId;
     @Value("${yudao.ai1.mcp-process.startup-timeout-seconds:20}")
     private int startupTimeoutSeconds;
 
@@ -63,6 +65,7 @@ public class AiMcpProcessLifecycle implements SmartLifecycle {
                     .redirectOutput(ProcessBuilder.Redirect.appendTo(stdout.toFile()))
                     .redirectError(ProcessBuilder.Redirect.appendTo(stderr.toFile()));
             builder.environment().put("MCP_PORT", String.valueOf(port));
+            builder.environment().put("PRIMATE_TENANT_ID", String.valueOf(tenantId));
             managedProcess = builder.start();
 
             long deadline = System.currentTimeMillis() + Math.max(1, startupTimeoutSeconds) * 1000L;
