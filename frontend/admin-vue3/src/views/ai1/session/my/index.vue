@@ -293,6 +293,7 @@ import SessionMessageList from '../SessionMessageList.vue'
 import SessionMemoryDrawer from '../components/SessionMemoryDrawer.vue'
 import SessionMessageInput from '../components/SessionMessageInput.vue'
 import SessionMessageSources from '../components/SessionMessageSources.vue'
+import { useSessionAutoRefresh } from '../useSessionAutoRefresh'
 
 /** AI Agent 会话 */
 defineOptions({ name: 'AiSession' })
@@ -400,12 +401,15 @@ const activeSession = computed(() =>
 )
 
 /** 加载会话列表 */
-const getSessionList = async () => {
-  sessionLoading.value = true
+let sessionListRequest = 0
+const getSessionList = async (silent = false, isCurrent = () => true) => {
+  const request = ++sessionListRequest
+  if (!silent) sessionLoading.value = true
   try {
-    sessionList.value = await SessionApi.getSessionMyList()
+    const list = await SessionApi.getSessionMyList(undefined, silent)
+    if (request === sessionListRequest && isCurrent()) sessionList.value = list
   } finally {
-    sessionLoading.value = false
+    if (request === sessionListRequest) sessionLoading.value = false
   }
 }
 
@@ -952,7 +956,9 @@ const refreshSessionMessages = async () => {
   const length = messageList.value.length
   const tail = messageList.value[length - 1]
   try {
-    const list = await SessionMessageApi.getSessionMessageMyList(sessionId).catch(() => undefined)
+    const list = await SessionMessageApi.getSessionMessageMyList(sessionId, true).catch(
+      () => undefined
+    )
     // 回读失败：等下一次更新或重连；期间切换了会话、离开了页面：丢弃，不写到当前会话上
     if (!list || sessionId !== activeSessionId.value || !pageActive) {
       return
@@ -984,6 +990,7 @@ const refreshSessionMessages = async () => {
       }
       return item
     })
+    scrollToBottom()
   } finally {
     refreshing = false
     // 回读期间收到的更新（含切换后新会话的）：再回读一次；放在 finally 里，丢弃结果、回读失败时同样处理
@@ -1926,7 +1933,25 @@ const clearStopTimer = () => {
 
 // ==================== 初始化 ====================
 
-let initialized = false // 是否已初始化
+const initialized = ref(false) // 是否已初始化
+
+/** 企微等外部入口不会持有本页的 SSE；空闲时回读，有新生成则接入现有续传。 */
+useSessionAutoRefresh(
+  async (isCurrent) => {
+    if (sessionLoading.value || messageLoading.value) return
+    await getSessionList(true, isCurrent)
+    if (!isCurrent() || streaming.value || !activeSessionId.value) return
+    await refreshSessionMessages()
+    if (!isCurrent() || streaming.value || messageLoading.value || followController) return
+    const generating = findLatestGeneratingMessage()
+    if (generating && !generating.interrupted) {
+      followIdle = false
+      resumeMessage(generating).catch(() => {})
+    }
+    sessionUpdate.version.value++
+  },
+  () => initialized.value
+)
 
 /** 初始化 */
 onMounted(async () => {
@@ -1948,7 +1973,7 @@ onMounted(async () => {
       selectAgent(agentId)
     }
   }
-  initialized = true
+  initialized.value = true
   syncUrl()
 })
 
@@ -1958,7 +1983,7 @@ onActivated(() => {
   const open = pendingOpen
   pendingOpen = false
   // 首次挂载由 onMounted 按 query 初始化，不重复处理
-  if (!initialized) {
+  if (!initialized.value) {
     return
   }
   if (open) {
@@ -2045,7 +2070,7 @@ const syncUrl = () => {
   window.history.replaceState(window.history.state, '', url)
 }
 watch([activeAgentId, activeSessionId], () => {
-  if (initialized) {
+  if (initialized.value) {
     syncUrl()
   }
 })

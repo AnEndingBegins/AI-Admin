@@ -220,8 +220,8 @@ const openSessionStream = (
 // AI 会话消息 API
 export const SessionMessageApi = {
   // 获得【我的】会话消息列表
-  getSessionMessageMyList: async (sessionId: number): Promise<SessionMessage[]> => {
-    return await request.get({ url: `/ai1/session/message/my-list?sessionId=` + sessionId })
+  getSessionMessageMyList: async (sessionId: number, silent = false): Promise<SessionMessage[]> => {
+    return await request.get({ url: `/ai1/session/message/my-list?sessionId=` + sessionId, silent })
   },
 
   // 获得会话消息列表（管理端）
@@ -230,8 +230,8 @@ export const SessionMessageApi = {
   },
 
   // 获得会话消息分页（管理端）
-  getSessionMessagePage: async (params: { sessionId: number } & PageParam) => {
-    return await request.get({ url: `/ai1/session/message/page`, params })
+  getSessionMessagePage: async (params: { sessionId: number } & PageParam, silent = false) => {
+    return await request.get({ url: `/ai1/session/message/page`, params, silent })
   },
 
   // 停止【我的】会话中正在生成的消息：指定助手消息，只停止这一条，迟到的请求不会停掉之后的新一轮

@@ -21,14 +21,17 @@ const props = withDefaults(
     modelValue?: number
     placeholder?: string
     admin?: boolean // 是否控制台使用：是，全部配置（含已停用）；否，当前用户可用的配置
+    optional?: boolean // 仅作可选筛选时，接口不可用交由父页面隐藏
   }>(),
   {
     placeholder: '请选择沙箱配置',
-    admin: false
+    admin: false,
+    optional: false
   }
 )
 const emit = defineEmits<{
   'update:modelValue': [value: number | undefined]
+  unavailable: []
 }>()
 
 const list = ref<Pick<SandboxConfig, 'id' | 'name' | 'status'>[]>([]) // 沙箱配置列表
@@ -40,8 +43,13 @@ defineExpose({ list }) // 提供列表，用于展示配置名称
 
 /** 初始化 */
 onMounted(async () => {
-  list.value = props.admin
-    ? await SandboxApi.getSandboxConfigSimpleList()
-    : await SandboxApi.getUsableSandboxConfigSimpleList()
+  try {
+    list.value = props.admin
+      ? await SandboxApi.getSandboxConfigSimpleList(props.optional)
+      : await SandboxApi.getUsableSandboxConfigSimpleList(props.optional)
+  } catch (error) {
+    if (!props.optional) throw error
+    emit('unavailable')
+  }
 })
 </script>

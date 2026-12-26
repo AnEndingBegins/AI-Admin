@@ -96,7 +96,7 @@
       :total="total"
       v-model:page="queryParams.pageNo"
       v-model:limit="queryParams.pageSize"
-      @pagination="getList"
+      @pagination="getList()"
     />
     <!-- 子会话明细：与本弹窗相同，可继续下钻 -->
     <SessionDetail ref="subAgentDetailRef" />
@@ -117,6 +117,7 @@ import {
   getReasoningLevelLabel
 } from '@/views/ai1/utils/format'
 import { getSessionMessageText, getSessionSubAgents } from '@/views/ai1/utils/session'
+import { useSessionAutoRefresh } from '../useSessionAutoRefresh'
 
 /** AI 会话明细弹窗 */
 defineOptions({ name: 'AiSessionDetail' })
@@ -132,16 +133,33 @@ const queryParams = reactive({
   sessionId: 0
 })
 /** 查询消息分页 */
-const getList = async () => {
-  loading.value = true
+let listRequest = 0
+const getList = async (silent = false, isCurrent = () => true) => {
+  const request = ++listRequest
+  const params = { ...queryParams }
+  if (!silent) loading.value = true
   try {
-    const data = await SessionMessageApi.getSessionMessagePage(queryParams)
+    const data = await SessionMessageApi.getSessionMessagePage(params, silent)
+    if (
+      request !== listRequest ||
+      !dialogVisible.value ||
+      !isCurrent() ||
+      JSON.stringify(params) !== JSON.stringify(queryParams)
+    )
+      return
     list.value = data.list
     total.value = data.total
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
 }
+
+useSessionAutoRefresh(
+  async (isCurrent) => {
+    if (!loading.value) await getList(true, isCurrent)
+  },
+  () => dialogVisible.value
+)
 
 /** 打开弹窗：直接加载消息 */
 const open = (row: Session) => {

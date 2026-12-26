@@ -31,8 +31,10 @@
           ref="sandboxConfigSelectRef"
           v-model="queryParams.sandboxConfigId"
           admin
+          optional
           clearable
           class="!w-240px"
+          @unavailable="sandboxQueryable = false"
         />
       </el-form-item>
       <el-form-item v-if="sandboxQueryable" label="沙箱实例" prop="sandboxInstanceId">
@@ -118,7 +120,7 @@
       :total="total"
       v-model:page="queryParams.pageNo"
       v-model:limit="queryParams.pageSize"
-      @pagination="getList"
+      @pagination="getList()"
     />
   </ContentWrap>
 
@@ -137,6 +139,7 @@ import AgentSelect from '@/views/ai1/agent/components/AgentSelect.vue'
 import SandboxConfigSelect from '@/views/ai1/sandbox/components/SandboxConfigSelect.vue'
 import UserSelect from '@/views/system/user/components/UserSelect.vue'
 import SessionDetail from './SessionDetail.vue'
+import { useSessionAutoRefresh } from '../useSessionAutoRefresh'
 
 /** AI 会话管理 */
 defineOptions({ name: 'AiSessionManager' })
@@ -156,7 +159,7 @@ const queryParams = reactive({
   sandboxInstanceId: undefined as number | undefined
 })
 const queryFormRef = ref() // 搜索的表单
-const sandboxQueryable = checkPermi(['ai1:sandbox:query']) // 沙箱配置筛选：有沙箱查询权限时展示
+const sandboxQueryable = ref(checkPermi(['ai1:sandbox:query'])) // 有查询权限且接口可用时展示沙箱筛选
 const sandboxConfigSelectRef = ref() // 沙箱配置筛选：含已停用
 
 /** 沙箱配置名称：已删除或无权查看时显示编号 */
@@ -165,16 +168,29 @@ const getSandboxConfigName = (id: number) =>
   `配置#${id}`
 
 /** 查询列表 */
-const getList = async () => {
-  loading.value = true
+let listRequest = 0
+const getList = async (silent = false, isCurrent = () => true) => {
+  const request = ++listRequest
+  const params = { ...queryParams }
+  if (!silent) loading.value = true
   try {
-    const data = await SessionApi.getSessionPage(queryParams)
+    const data = await SessionApi.getSessionPage(params, silent)
+    if (
+      request !== listRequest ||
+      !isCurrent() ||
+      JSON.stringify(params) !== JSON.stringify(queryParams)
+    )
+      return
     list.value = data.list
     total.value = data.total
   } finally {
-    loading.value = false
+    if (request === listRequest) loading.value = false
   }
 }
+
+useSessionAutoRefresh(async (isCurrent) => {
+  if (!loading.value) await getList(true, isCurrent)
+})
 
 /** 搜索按钮操作 */
 const handleQuery = () => {

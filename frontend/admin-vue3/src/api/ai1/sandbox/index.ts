@@ -46,13 +46,13 @@ export const SandboxApi = {
   },
 
   // 查询沙箱配置精简列表（控制台筛选使用，含已停用）
-  getSandboxConfigSimpleList: async (): Promise<SandboxConfig[]> => {
-    return await request.get({ url: `/ai1/sandbox/simple-list` })
+  getSandboxConfigSimpleList: async (silent = false): Promise<SandboxConfig[]> => {
+    return await request.get({ url: `/ai1/sandbox/simple-list`, silent })
   },
 
   // 查询当前用户可用的沙箱配置精简列表（Agent 表单使用）
-  getUsableSandboxConfigSimpleList: async (): Promise<SandboxConfig[]> => {
-    return await request.get({ url: `/ai1/sandbox/usable-simple-list` })
+  getUsableSandboxConfigSimpleList: async (silent = false): Promise<SandboxConfig[]> => {
+    return await request.get({ url: `/ai1/sandbox/usable-simple-list`, silent })
   },
 
   // 新增沙箱配置

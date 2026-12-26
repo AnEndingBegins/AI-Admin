@@ -61,12 +61,12 @@ export const SessionApi = {
   },
 
   // 获得【我的】会话列表
-  getSessionMyList: async (agentId?: number): Promise<Session[]> => {
-    return await request.get({ url: `/ai1/session/my-list`, params: { agentId } })
+  getSessionMyList: async (agentId?: number, silent = false): Promise<Session[]> => {
+    return await request.get({ url: `/ai1/session/my-list`, params: { agentId }, silent })
   },
 
   // 获得会话分页（管理端）
-  getSessionPage: async (params: any) => {
-    return await request.get({ url: `/ai1/session/page`, params })
+  getSessionPage: async (params: any, silent = false) => {
+    return await request.get({ url: `/ai1/session/page`, params, silent })
   }
 }
