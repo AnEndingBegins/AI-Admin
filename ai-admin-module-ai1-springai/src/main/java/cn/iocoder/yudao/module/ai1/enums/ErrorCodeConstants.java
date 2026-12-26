@@ -245,6 +245,8 @@ public interface ErrorCodeConstants {
 
     // ========== 飞书消息 1-040-025-000 ==========
     ErrorCode FEISHU_MESSAGE_SEND_FAIL = new ErrorCode(1_040_025_000, "飞书消息发送失败（错误码 {}）：{}");
+    ErrorCode WECOM_SMART_SECRET_REQUIRED = new ErrorCode(1_040_025_010, "请先保存 Bot ID、Secret 和绑定的 Agent；修改 Bot ID 时需要重新填写 Secret");
+    ErrorCode WECOM_SMART_USER_INVALID = new ErrorCode(1_040_025_011, "只能绑定当前租户中启用的项目账号");
     ErrorCode WECOM_NOT_CONFIGURED = new ErrorCode(1_040_025_001, "请先保存企业微信机器人 Webhook 地址");
     ErrorCode WECOM_WEBHOOK_INVALID = new ErrorCode(1_040_025_002, "请输入企业微信官方群机器人 Webhook 地址：https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...");
     ErrorCode WECOM_REQUEST_FAILED = new ErrorCode(1_040_025_003, "企业微信请求失败，请检查网络连接后重试");

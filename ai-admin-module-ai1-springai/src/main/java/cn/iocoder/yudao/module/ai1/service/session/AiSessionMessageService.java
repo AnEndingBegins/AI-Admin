@@ -33,6 +33,9 @@ public interface AiSessionMessageService {
      */
     SseEmitter sendSessionMessageStream(Long userId, @Valid AiSessionMessageSendReqVO sendReqVO);
 
+    /** 供消息渠道复用同一轮校验、落库和生成任务，不创建 Servlet SSE 连接。 */
+    Long submitSessionMessage(Long userId, @Valid AiSessionMessageSendReqVO sendReqVO);
+
     /**
      * 断线续传（SSE 流式）：校验消息 → 会话 → 用户归属后，从结果流 lastEventId 之后继续转发，不重新生成
      *

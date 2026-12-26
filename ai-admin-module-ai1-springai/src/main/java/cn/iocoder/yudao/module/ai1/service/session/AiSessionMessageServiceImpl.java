@@ -72,40 +72,45 @@ public class AiSessionMessageServiceImpl implements AiSessionMessageService {
     @Override
     public SseEmitter sendSessionMessageStream(Long userId, AiSessionMessageSendReqVO sendReqVO) {
         try {
-            // 1.1 校验会话归属、Agent 对当前用户可用
-            AiSessionDO session = sessionService.validateSessionMy(userId, sendReqVO.getSessionId());
-            AiAgentDO agent = agentService.validateAgentUsable(session.getAgentId(), userId);
-            // 1.2 联网搜索需 Agent 开启
-            boolean webSearch = Boolean.TRUE.equals(sendReqVO.getWebSearch());
-            if (webSearch && !Boolean.TRUE.equals(agent.getWebSearchEnabled())) {
-                throw exception(SESSION_WEB_SEARCH_DISABLED);
-            }
-            // 1.3 同一会话同时只生成一条回复：先快速拒绝，并发的发送在 2. 的事务内重新校验
-            if (CollUtil.isNotEmpty(getGeneratingAssistantMessageIdList(session.getId()))) {
-                throw exception(SESSION_MESSAGE_GENERATING);
-            }
-            // 1.4 整理附件地址（去空白、去重）
-            List<String> attachmentUrls = normalizeAttachmentUrls(sendReqVO.getAttachmentUrls());
-
-            // 2. 同一事务内落库用户消息与助手占位
-            Long messageId = getSelf().createRoundMessages(session, sendReqVO.getContent(), attachmentUrls);
-
-            // 3. 投递生成任务，并打开 SSE 连接
-            try {
-                sessionStreamRuntime.submit(messageId, session.getAgentId(), session.getId(), sendReqVO.getContent(),
-                        webSearch, attachmentUrls, sendReqVO.getReasoningLevel());
-            } catch (Exception e) {
-                // 仅补偿投递失败；SSE 打开失败不影响已投递的后台任务
-                failSubmittedMessage(messageId);
-                throw e;
-            }
-            return sessionStreamRuntime.open(messageId, null);
+            return sessionStreamRuntime.open(submitSessionMessage(userId, sendReqVO), null);
         } catch (ServiceException e) {
             return sessionStreamRuntime.error(e.getMessage());
         } catch (Exception e) {
             log.warn("[sendSessionMessageStream][用户({}) 会话({}) 提交失败]", userId, sendReqVO.getSessionId(), e);
             return sessionStreamRuntime.error("会话提交失败，请稍后重试");
         }
+    }
+
+    @Override
+    public Long submitSessionMessage(Long userId, AiSessionMessageSendReqVO sendReqVO) {
+        // 1.1 校验会话归属、Agent 对当前用户可用
+        AiSessionDO session = sessionService.validateSessionMy(userId, sendReqVO.getSessionId());
+        AiAgentDO agent = agentService.validateAgentUsable(session.getAgentId(), userId);
+        // 1.2 联网搜索需 Agent 开启
+        boolean webSearch = Boolean.TRUE.equals(sendReqVO.getWebSearch());
+        if (webSearch && !Boolean.TRUE.equals(agent.getWebSearchEnabled())) {
+            throw exception(SESSION_WEB_SEARCH_DISABLED);
+        }
+        // 1.3 同一会话同时只生成一条回复：先快速拒绝，并发的发送在 2. 的事务内重新校验
+        if (CollUtil.isNotEmpty(getGeneratingAssistantMessageIdList(session.getId()))) {
+            throw exception(SESSION_MESSAGE_GENERATING);
+        }
+        // 1.4 整理附件地址（去空白、去重）
+        List<String> attachmentUrls = normalizeAttachmentUrls(sendReqVO.getAttachmentUrls());
+
+        // 2. 同一事务内落库用户消息与助手占位
+        Long messageId = getSelf().createRoundMessages(session, sendReqVO.getContent(), attachmentUrls);
+
+        // 3. 投递生成任务，并打开 SSE 连接
+        try {
+            sessionStreamRuntime.submit(messageId, session.getAgentId(), session.getId(), sendReqVO.getContent(),
+                    webSearch, attachmentUrls, sendReqVO.getReasoningLevel());
+        } catch (Exception e) {
+            // 仅补偿投递失败；SSE 打开失败不影响已投递的后台任务
+            failSubmittedMessage(messageId);
+            throw e;
+        }
+        return messageId;
     }
 
     /**
