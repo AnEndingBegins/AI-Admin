@@ -24,7 +24,7 @@
         <module>ai-admin-module-pay</module>
         <module>ai-admin-module-mall</module>
 <!--        <module>ai-admin-module-crm</module>-->
-<!--        <module>ai-admin-module-erp</module>-->
+        <module>ai-admin-module-erp</module>
 <!--        <module>ai-admin-module-iot</module>-->
 <!--        <module>ai-admin-module-mes</module>-->
 <!--        <module>ai-admin-module-wms</module>-->

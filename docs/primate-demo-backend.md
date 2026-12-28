@@ -16,9 +16,9 @@ Vue 管理端侧栏由平台 `system_menu` 生成，因此还需要执行 `sql/m
 
 ## 虚构演示数据
 
-执行 `sql/mysql/upgrade/2026-12-25-primate-sample-data.sql` 可导入虚构猴只档案、寄养协议、繁育、健康、疫苗、实验分配/回收、销售与实验出库、库存流水和审批数据。样例使用 `DEMO` 或“演示数据”标记；脚本可重复执行，不会重复插入样例记录。
+执行 `sql/mysql/upgrade/2026-12-25-primate-sample-data.sql` 可导入虚构的保育档案、寄养协议、繁育、健康、项目交接、出库、库存流水和审批数据。脚本也会更新旧样例的展示名称和编号，保留原有主键与业务关联。
 
-脚本默认写入租户 `173`，与当前 MCP 默认 `PRIMATE_TENANT_ID=173` 对齐。部署租户 ID 不同时，执行前修改脚本顶部 `@demo_tenant_id`，并把 MCP `PRIMATE_TENANT_ID` 设为相同值。样例经办用户 ID 使用 `1`。本模块流水分表默认关闭；若开启分表，需要另行准备按月表。
+新部署的样例使用默认租户 `1`，经办用户 ID 为 `1`。如需用 MCP 查询样例，将 `PRIMATE_TENANT_ID` 设为 `1`。完整安装顺序见 [样例数据说明](../sql/mysql/sample/README.md)。
 
 建议导入顺序：先执行 `2026-12-24-primate-demo.sql` 建表，再执行菜单与租户权限脚本，最后执行 `2026-12-25-primate-sample-data.sql`。
 

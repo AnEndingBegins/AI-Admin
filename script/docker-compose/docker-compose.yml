@@ -32,6 +32,11 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - ../../sql/mysql/sample/03-erp-schema.sql:/docker-entrypoint-initdb.d/03-erp-schema.sql:ro
+      - ../../sql/mysql/upgrade/2026-12-24-primate-demo.sql:/docker-entrypoint-initdb.d/04-primate-schema.sql:ro
+      - ../../sql/mysql/upgrade/2026-12-24-primate-admin-menu.sql:/docker-entrypoint-initdb.d/05-primate-menu.sql:ro
+      - ../../sql/mysql/upgrade/2026-12-25-primate-sample-data.sql:/docker-entrypoint-initdb.d/06-primate-sample.sql:ro
+      - ../../sql/mysql/sample/07-erp-sample.sql:/docker-entrypoint-initdb.d/07-erp-sample.sql:ro
     # 默认不对宿主机开放；需要本机客户端连接时，取消注释（避免与本机已有 3306 冲突）
     # ports:
     #   - "127.0.0.1:13306:3306"

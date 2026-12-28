@@ -132,6 +132,7 @@ docker compose down
 ## 数据库初始化说明
 
 - SQL 只在 `mysql-data` 数据卷为空（首次启动）时执行一次；之后修改 SQL 文件、`.env` 中的 `MYSQL_*` 账号密码，都不会作用于已有数据库。
+- 首次初始化会为默认租户 `1` 导入家居收纳 ERP 和灵长类保育运营样例。使用已有数据卷或外部 MySQL 时，导入顺序见 [样例数据说明](../../sql/mysql/sample/README.md)。
 - 首次导入中途失败（例如容器被强制停止），数据卷会处于半初始化状态，需要确认数据可丢弃后执行 `docker compose down`、`docker volume rm yudao-boot_mysql-data` 再重新启动。
 - 已有数据卷升级到新版本时，SQL 不会自动执行。请先备份，再手动执行对应的升级 SQL，例如：
 

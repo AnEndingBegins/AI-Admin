@@ -35,7 +35,7 @@ import static cn.iocoder.yudao.module.erp.enums.ErrorCodeConstants.*;
 @Validated
 public class ErpProductCategoryServiceImpl implements ErpProductCategoryService {
 
-    @Resource
+    @Resource(name = "erpProductCategoryMapper")
     private ErpProductCategoryMapper productCategoryMapper;
 
     @Resource

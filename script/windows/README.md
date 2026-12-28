@@ -8,6 +8,8 @@ powershell -ExecutionPolicy Bypass -File .\script\windows\start-local.ps1
 
 脚本依次启动本地 MySQL、Redis 和后端；后端自动启动 MCP。已有监听服务时会复用。需要事先初始化数据库、导入 `sql/mysql` 中的基础及业务 SQL，并打包后端。脚本不自动覆盖数据库。
 
+新建本地库时，按 [样例数据说明](../../sql/mysql/sample/README.md) 导入 ERP 和灵长类数据。两套数据都位于默认租户 `1`。
+
 默认路径：
 
 - JDK 11：`D:\Java\jdk-11`
