@@ -42,3 +42,21 @@ if (-not (Test-Path -LiteralPath $jar)) { throw "Build the backend first: $jar" 
 Start-LocalProcess 'backend' (Join-Path $JavaHome 'bin\java.exe') @('-Xms256m', '-Xmx1024m', '-Dfile.encoding=UTF-8', '-jar', $jar, '--spring.profiles.active=local', "--yudao.ai1.mcp-process.port=$McpPort", "--yudao.ai1.mcp-process.tenant-id=$TenantId") $repo 48080
 if (-not (Test-LocalPort $McpPort)) { throw "MCP is not listening on $McpPort. Check tools/primate-analytics-mcp/server-error.log" }
 Write-Output "Backend: http://127.0.0.1:48080; MCP: http://127.0.0.1:$McpPort/mcp"
+
+$healthChecks = [ordered]@{}
+if ($env:ERP_FORECAST_ENABLED -ne 'false') {
+    $healthChecks['ERP Forecast'] = if ($env:ERP_FORECAST_URL) { $env:ERP_FORECAST_URL } else { 'http://127.0.0.1:18765' }
+}
+if ($env:YUDAO_LOCAL_SERVICES_ENABLED -ne 'false' -and $env:YUDAO_LOCAL_SERVICES_EMBEDDING_ENABLED -ne 'false') {
+    $healthChecks['AI Embeddings'] = 'http://127.0.0.1:18766'
+}
+foreach ($name in $healthChecks.Keys) {
+    $url = $healthChecks[$name].TrimEnd('/') + '/health'
+    try {
+        $health = Invoke-RestMethod -Uri $url -TimeoutSec 5 -UseBasicParsing
+        if ($health.status -ne 'ok') { throw 'Unexpected health status' }
+    } catch {
+        throw "$name did not pass its health check at $url. See $logDirectory."
+    }
+    Write-Output "${name}: $($healthChecks[$name])"
+}

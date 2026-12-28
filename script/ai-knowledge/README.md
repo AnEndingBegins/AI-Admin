@@ -76,3 +76,32 @@ curl -fsS http://127.0.0.1:9200/_cluster/health
 ## 中文分词
 
 示例镜像不包含 analysis-ik 插件，芋道在 `analyzer: AUTO` 时自动退回 standard 分词（中文按字切分）。需要中文分词时，用自带 analysis-ik 的 Elasticsearch 镜像替换 `docker-compose.yml` 中的 image，并保持 `analyzer: AUTO`。
+
+## Windows 本机 ERP 知识库向量服务
+
+从项目根目录执行以下命令安装 [BGE Small 中文模型](https://huggingface.co/Qdrant/bge-small-zh-v1.5)、分词环境和 WebAssembly 运行库。安装脚本校验固定版本的模型文件，可重复运行。默认路径为 `E:\ERP-Forecast-Runtime\ai-embedding`，可用 `-RuntimeRoot`、`-Python` 和 `-Npm` 指定机器上的路径。
+
+```powershell
+.\script\ai-knowledge\install-local-embedding.ps1
+```
+
+向量服务绑定 `127.0.0.1:18766`，会随以 `local` 配置启动的 [Java 主服务](../windows/README.md) 一起运行。可用 `start-local-embedding.ps1 -Background` 单独调试。从该服务的 `/erp-documents/ERP-INTEGRATION.md` 和 `/erp-documents/REPLENISHMENT-RULES.md` 导入操作说明和计算规则。
+
+### 配置知识库与长期记忆
+
+1. 用新环境自己的模型凭据创建对话模型与 Agent，确认 Agent 已能正常对话。准备该 Agent 所属的租户 ID、Agent ID，以及 Agent 所属用户的后台登录令牌。该账号需要模型、知识库和定时任务管理权限。
+2. 确认数据库已初始化 [Quartz 表](../../sql/mysql/quartz.sql)。在目标数据库执行 [归档任务参数脚本](configure-memory-archive.sql)。如果租户 ID 不是 `1`，先在同一 SQL 会话设置 `@erp_agent_tenant_id`。脚本只填充暂停且未指定租户的现有任务。如果任务已配置其他租户，请先在系统中确认目标归属。记下查询返回的任务 ID，初始种子通常为 `12925`。
+3. 启动 Java 和配套服务。将令牌通过当前终端的 `ERP_AGENT_ADMIN_TOKEN` 环境变量传给初始化脚本。下例的三个参数依次为 Agent ID、租户 ID、归档任务 ID，请替换为当前环境的实际编号。
+
+```powershell
+$env:ERP_AGENT_ADMIN_TOKEN = Read-Host -MaskInput '后台登录令牌'
+try {
+    & 'D:\nodejs\node.exe' .\script\ai-knowledge\setup-local-erp-agent.cjs 1 1 12925
+} finally {
+    Remove-Item Env:ERP_AGENT_ADMIN_TOKEN
+}
+```
+
+上例使用 PowerShell 7。初始化脚本创建本机 OpenAI 兼容向量供应商、BGE 模型和「ERP 智能补货」知识库，等两份文档索引完成后关联现有 Agent，并启用目标租户的记忆归档。重复执行会复用匹配的配置。任务按种子配置每 10 分钟运行。
+
+验收时，在同一 Agent 的一个会话里提供一条可识别的测试偏好，等归档完成后到新会话询问该偏好。再问“提前期需求 78 件、累计需求 P95 为 101 件、当前库存 43 件、提前期到货 15 件、MOQ 12 件、采购倍数 8 件，建议补多少？”。检查回复是否引用计算规则，并给出安全库存 23 件、净需求 43 件和建议补货 48 件。

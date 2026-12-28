@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.ai1.job.memory;
 
 import cn.iocoder.yudao.framework.quartz.core.handler.JobHandler;
 import cn.iocoder.yudao.framework.tenant.core.job.TenantJob;
+import cn.iocoder.yudao.framework.tenant.core.context.TenantContextHolder;
 import cn.iocoder.yudao.module.ai1.service.memory.AiAgentMemoryService;
 import javax.annotation.Resource;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,10 @@ public class AiMemoryArchiveJob implements JobHandler {
     @Override
     @TenantJob
     public String execute(String param) {
+        if (param != null && !param.isBlank()
+                && Long.parseLong(param.trim()) != TenantContextHolder.getRequiredTenantId()) {
+            return "AI 长期记忆归档：跳过未指定的租户";
+        }
         int count = memoryService.archiveMemory();
         return String.format("AI 长期记忆归档：归档 %s 个用户", count);
     }

@@ -148,9 +148,9 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void syncJob() throws SchedulerException {
+    public void syncJob(Long id) throws SchedulerException {
         // 1. 查询 Job 配置
-        List<JobDO> jobList = jobMapper.selectList();
+        List<JobDO> jobList = id == null ? jobMapper.selectList() : java.util.Collections.singletonList(validateJobExists(id));
 
         // 2. 遍历处理
         for (JobDO job : jobList) {

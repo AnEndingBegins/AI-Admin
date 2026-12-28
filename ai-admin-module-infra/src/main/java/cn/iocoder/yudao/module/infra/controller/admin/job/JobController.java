@@ -103,8 +103,9 @@ public class JobController {
     @PostMapping("/sync")
     @Operation(summary = "同步定时任务")
     @PreAuthorize("@ss.hasPermission('infra:job:create')")
-    public CommonResult<Boolean> syncJob() throws SchedulerException {
-        jobService.syncJob();
+    public CommonResult<Boolean> syncJob(@RequestParam(value = "id", required = false) Long id)
+            throws SchedulerException {
+        jobService.syncJob(id);
         return success(true);
     }
 
