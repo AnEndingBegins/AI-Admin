@@ -206,6 +206,12 @@
     <!-- Produces a second executable archive without replacing a server jar currently in use. -->
     <profiles>
         <profile>
+            <id>erp</id>
+            <build>
+                <finalName>yudao-server-erp</finalName>
+            </build>
+        </profile>
+        <profile>
             <id>complete-jar</id>
             <build>
                 <plugins>

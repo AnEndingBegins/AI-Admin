@@ -18,6 +18,8 @@ DELETE FROM "erp_sale_order";
 DELETE FROM "erp_sale_order_items";
 DELETE FROM "erp_sale_out";
 DELETE FROM "erp_sale_out_items";
+DELETE FROM "erp_forecast_calendar";
+DELETE FROM "erp_forecast_day_context";
 DELETE FROM "erp_sale_return";
 DELETE FROM "erp_sale_return_items";
 DELETE FROM "erp_stock_check";

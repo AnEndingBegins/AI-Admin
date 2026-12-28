@@ -703,3 +703,26 @@ CREATE TABLE IF NOT EXISTS "erp_warehouse" (
     "tenant_id" bigint NOT NULL DEFAULT 0,
     PRIMARY KEY ("id")
 ) COMMENT 'ERP 仓库表';
+
+CREATE TABLE IF NOT EXISTS "erp_forecast_calendar" (
+    "tenant_id" bigint NOT NULL,
+    "warehouse_id" bigint NOT NULL,
+    "product_id" bigint NOT NULL,
+    "event_date" date NOT NULL,
+    "event_name" varchar(120) NOT NULL,
+    "promo_flag" smallint NOT NULL DEFAULT 0,
+    "holiday_flag" smallint NOT NULL DEFAULT 0,
+    PRIMARY KEY ("tenant_id", "warehouse_id", "product_id", "event_date")
+);
+
+CREATE TABLE IF NOT EXISTS "erp_forecast_day_context" (
+    "tenant_id" bigint NOT NULL,
+    "warehouse_id" bigint NOT NULL,
+    "product_id" bigint NOT NULL,
+    "sale_date" date NOT NULL,
+    "available_minutes" smallint,
+    "discount_rate" decimal(5,4),
+    "promo_phase" varchar(12),
+    "known_at" date,
+    PRIMARY KEY ("tenant_id", "warehouse_id", "product_id", "sale_date")
+);

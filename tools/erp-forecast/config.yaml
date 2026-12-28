@@ -1,0 +1,27 @@
+engine: statsforecast
+horizon: 30
+default_service_level: 0.95
+stats_regular: [AutoETS, AutoARIMA]
+stats_intermittent: [TSB, IMAPA, CrostonClassic]
+min_history: 42
+min_available_minutes: 720
+intermittent_zero_share: 0.60
+baseline_window: 28
+ml_lags: [1, 7, 14, 28]
+backtest_windows: 3
+backtest_stride: 14
+calibration_windows: 8
+min_calibration_samples: 20
+max_series: 500
+max_history_days: 730
+max_horizon: 90
+max_request_bytes: 33554432
+queue_size: 4
+timeout_seconds: 900
+threads: 1
+database: data/forecast.sqlite3
+export_dir: data/exports
+json_enabled: true
+export_replenishment: true
+export_frepple: false
+frepple_default_customer: null

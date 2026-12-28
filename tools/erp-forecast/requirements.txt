@@ -1,0 +1,9 @@
+fastapi==0.168.5
+uvicorn==0.58.0
+pydantic==2.14.4
+PyYAML==6.0.5
+numpy==2.2.6
+pandas==2.3.3
+statsforecast==2.1.1
+mlforecast==1.1.0
+lightgbm==4.6.0
